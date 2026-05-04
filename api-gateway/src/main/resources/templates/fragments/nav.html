@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm" th:fragment="navbar(activePage)">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" th:href="@{/}">B2B Order Automation</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:classappend="${activePage == 'quotes'} ? 'active' : ''" th:href="@{/quotes}">Quotes</a>
+            <a class="nav-link" sec:authorize="hasAnyRole('ADMIN','SALES_MANAGER')" th:classappend="${activePage == 'orders'} ? 'active' : ''" th:href="@{/orders}">Orders</a>
+            <a class="nav-link" th:classappend="${activePage == 'products'} ? 'active' : ''" th:href="@{/products}">Products</a>
+            <a class="nav-link" sec:authorize="hasRole('ADMIN')" th:classappend="${activePage == 'users'} ? 'active' : ''" th:href="@{/users}">Users</a>
+            <a class="nav-link" th:classappend="${activePage == 'notifications'} ? 'active' : ''" th:href="@{/notifications}">Notifications</a>
+        </div>
+        <form class="ms-auto" method="post" th:action="@{/logout}">
+            <button class="btn btn-sm btn-outline-light" type="submit">Logout</button>
+        </form>
+    </div>
+</nav>
+</body>
+</html>

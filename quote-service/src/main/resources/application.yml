@@ -1,0 +1,35 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: quote-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/quote_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+catalog-service:
+  base-url: http://localhost:8082
+
+notification-service:
+  base-url: http://localhost:8085
+
+auth-service:
+  base-url: http://localhost:8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

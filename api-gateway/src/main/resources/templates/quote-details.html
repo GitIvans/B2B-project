@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Quote Details</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link th:href="@{https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css}" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/nav :: navbar('quotes')}"></nav>
+
+<div class="container py-4">
+    <div class="mb-4">
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/quotes}">← Back to Quotes</a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="mb-0">Quote Details</h2>
+                <a th:if="${quote.status == 'DRAFT' and !editHeader}"
+                   class="btn btn-sm btn-outline-primary"
+                   th:href="@{/quotes/{id}(id=${quote.id}, editHeader=true)}">
+                    Edit Header
+                </a>
+            </div>
+
+            <div th:if="${quoteHeaderError}" class="alert alert-danger" th:text="${quoteHeaderError}"></div>
+
+            <div class="alert alert-info">
+                <div th:if="${quote.status == 'DRAFT'}">
+                    Next action: sales can finish editing and submit this quote for approval.
+                </div>
+                <div th:if="${quote.status == 'SUBMITTED'}" sec:authorize="hasAnyRole('ADMIN','APPROVER')">
+                    Next action: review the commercial terms and approve or reject the quote.
+                </div>
+                <div th:if="${quote.status == 'SUBMITTED'}" sec:authorize="hasRole('SALES_MANAGER')">
+                    Next action: waiting for an approver to review this quote.
+                </div>
+                <div th:if="${quote.status == 'APPROVED'}" sec:authorize="hasAnyRole('ADMIN','SALES_MANAGER')">
+                    Next action: create an order from this approved quote.
+                </div>
+                <div th:if="${quote.status == 'APPROVED'}" sec:authorize="hasRole('APPROVER')">
+                    Next action: this quote is approved and ready for order processing.
+                </div>
+                <div th:if="${quote.status == 'REJECTED'}">
+                    Next action: this quote was rejected. Create a new draft if the customer terms change.
+                </div>
+            </div>
+
+            <div th:if="${quote.status == 'DRAFT' and editHeader}">
+                <form method="post"
+                      th:action="@{/quotes/{id}/header(id=${quote.id})}"
+                      th:object="${updateQuoteHeaderForm}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Customer Company Name</label>
+                            <input type="text" class="form-control" th:field="*{customerCompanyName}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Contact Person</label>
+                            <input type="text" class="form-control" th:field="*{contactPerson}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Email</label>
+                            <input type="text" class="form-control" th:field="*{contactEmail}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Phone</label>
+                            <input type="text" class="form-control" th:field="*{contactPhone}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Valid Until</label>
+                            <input type="date" class="form-control" th:field="*{validUntil}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Address</label>
+                            <input type="text" class="form-control" th:field="*{address}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Comment</label>
+                            <textarea class="form-control" rows="3" th:field="*{comment}"></textarea>
+                        </div>
+                        <div class="col-12 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Save Header</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/quotes/{id}(id=${quote.id})}">Cancel</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div th:if="${!(quote.status == 'DRAFT' and editHeader)}" class="row g-3">
+                <div class="col-md-3">
+                    <strong>Quote Number:</strong>
+                    <div th:text="${quote.quoteNumber}">Q-0001</div>
+                </div>
+                <div class="col-md-3">
+                    <strong>Status:</strong>
+                    <div>
+    <span class="badge"
+          th:classappend="${@uiBadgeUtils.quoteStatusBadge(quote.status)}"
+          th:text="${quote.status}">
+        DRAFT
+    </span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <strong>Subtotal:</strong>
+                    <div th:text="${quote.subtotalAmount}">100.00</div>
+                </div>
+                <div class="col-md-3">
+                    <strong>Total:</strong>
+                    <div th:text="${quote.totalAmount}">95.00</div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Customer Company:</strong>
+                    <div th:text="${quote.customerCompanyName}">Customer</div>
+                </div>
+                <div class="col-md-6">
+                    <strong>Contact Person:</strong>
+                    <div th:text="${quote.contactPerson}">John Smith</div>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Email:</strong>
+                    <div th:text="${quote.contactEmail}">john@test.com</div>
+                </div>
+                <div class="col-md-4">
+                    <strong>Phone:</strong>
+                    <div th:text="${quote.contactPhone}">+371...</div>
+                </div>
+                <div class="col-md-4">
+                    <strong>Valid Until:</strong>
+                    <div th:text="${quote.validUntil}">2026-05-01</div>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Created By:</strong>
+                    <div th:text="${createdByName}">sales</div>
+                </div>
+                <div class="col-md-4">
+                    <strong>Quote Discount Type:</strong>
+                    <div th:text="${quote.discountType}">NONE</div>
+                </div>
+                <div class="col-md-4">
+                    <strong>Quote Discount Value:</strong>
+                    <div th:text="${quote.discountValue}">0</div>
+                </div>
+
+                <div class="col-12">
+                    <strong>Address:</strong>
+                    <div th:text="${quote.address}">Riga, Latvia</div>
+                </div>
+
+                <div class="col-12">
+                    <strong>Comment:</strong>
+                    <div th:text="${quote.comment}">Initial offer</div>
+                </div>
+
+                <div class="col-12" th:if="${quote.approverComment != null and !#strings.isEmpty(quote.approverComment)}">
+                    <strong>Approver Comment:</strong>
+                    <div th:text="${quote.approverComment}">Approved</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${quote.status == 'DRAFT'}" class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body">
+                    <h4 class="mb-3">Add Item</h4>
+
+                    <div th:if="${quoteItemError}" class="alert alert-danger" th:text="${quoteItemError}"></div>
+
+                    <form method="post"
+                          th:action="@{/quotes/{id}/items(id=${quote.id})}"
+                          th:object="${addQuoteItemForm}">
+                        <div class="mb-3">
+                            <label class="form-label">Product</label>
+                            <select class="form-select" th:field="*{productId}">
+                                <option value="">Select product</option>
+                                <option th:each="product : ${products}"
+                                        th:value="${product.id}"
+                                        th:text="${product.name + ' [' + product.sku + '] - ' + product.unitPrice + ' ' + product.currency}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" min="1" class="form-control" th:field="*{quantity}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Discount Type</label>
+                            <select class="form-select" th:field="*{discountType}">
+                                <option value="NONE">NONE</option>
+                                <option value="PERCENT">PERCENT</option>
+                                <option value="FIXED">FIXED</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Discount Value</label>
+                            <input type="number" step="0.01" class="form-control" th:field="*{discountValue}">
+                        </div>
+
+                        <button type="submit" class="btn btn-success">Add Item</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body">
+                    <h4 class="mb-3">Update Quote Discount</h4>
+
+                    <div th:if="${quoteDiscountError}" class="alert alert-danger" th:text="${quoteDiscountError}"></div>
+
+                    <form method="post"
+                          th:action="@{/quotes/{id}/discount(id=${quote.id})}"
+                          th:object="${updateQuoteDiscountForm}">
+                        <div class="mb-3">
+                            <label class="form-label">Discount Type</label>
+                            <select class="form-select" th:field="*{discountType}">
+                                <option value="NONE">NONE</option>
+                                <option value="PERCENT">PERCENT</option>
+                                <option value="FIXED">FIXED</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Discount Value</label>
+                            <input type="number" step="0.01" class="form-control" th:field="*{discountValue}">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Update Discount</button>
+                    </form>
+
+                    <hr>
+
+                    <form method="post" th:action="@{/quotes/{id}/submit(id=${quote.id})}">
+                        <button type="submit" class="btn btn-warning">Submit Quote</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${quote.status == 'SUBMITTED'}" sec:authorize="hasAnyRole('ADMIN','APPROVER')" class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-body">
+            <h4 class="mb-3">Approval Actions</h4>
+
+            <div th:if="${quoteStatusError}" class="alert alert-danger" th:text="${quoteStatusError}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <form method="post"
+                          th:action="@{/quotes/{id}/approve(id=${quote.id})}"
+                          th:object="${changeQuoteStatusForm}">
+                        <div class="mb-3">
+                            <label class="form-label">Approval Comment</label>
+                            <textarea class="form-control" rows="3" th:field="*{comment}"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-success">Approve Quote</button>
+                    </form>
+                </div>
+
+                <div class="col-lg-6">
+                    <form method="post"
+                          th:action="@{/quotes/{id}/reject(id=${quote.id})}"
+                          th:object="${changeQuoteStatusForm}">
+                        <div class="mb-3">
+                            <label class="form-label">Rejection Comment</label>
+                            <textarea class="form-control" rows="3" th:field="*{comment}"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger">Reject Quote</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${quote.status == 'APPROVED'}" sec:authorize="hasAnyRole('ADMIN','SALES_MANAGER')" class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-body">
+            <h4 class="mb-3">Approved Quote</h4>
+            <form method="post" th:action="@{/quotes/{id}/create-order(id=${quote.id})}">
+                <button type="submit" class="btn btn-primary">Create Order from Quote</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body">
+            <h4 class="mb-3">Items</h4>
+
+            <div th:if="${quoteItemUpdateError}" class="alert alert-danger" th:text="${quoteItemUpdateError}"></div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>Product ID</th>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Unit Price</th>
+                        <th>Qty</th>
+                        <th>Discount</th>
+                        <th>Before Discount</th>
+                        <th>Line Total</th>
+                        <th th:if="${quote.status == 'DRAFT'}"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${quote.items == null or #lists.isEmpty(quote.items)}">
+                        <td th:colspan="${quote.status == 'DRAFT'} ? 9 : 8" class="text-center text-muted">No items found</td>
+                    </tr>
+
+                    <tr th:each="item : ${quote.items}">
+                        <td th:text="${item.productId}">1</td>
+                        <td th:text="${item.productNameSnapshot}">Printer</td>
+                        <td th:text="${item.productSkuSnapshot}">OFF-001</td>
+                        <td th:text="${item.unitPriceSnapshot}">249.99</td>
+
+                        <td colspan="5" th:if="${quote.status == 'DRAFT' and editingItemId != null and editingItemId == item.id}">
+                            <form method="post"
+                                  th:action="@{/quotes/{quoteId}/items/{itemId}/update(quoteId=${quote.id},itemId=${item.id})}"
+                                  th:object="${updateQuoteItemForm}">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-3">
+                                        <label class="form-label small">Quantity</label>
+                                        <input type="number" min="1" class="form-control form-control-sm" th:field="*{quantity}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small">Discount Type</label>
+                                        <select class="form-select form-select-sm" th:field="*{discountType}">
+                                            <option value="NONE">NONE</option>
+                                            <option value="PERCENT">PERCENT</option>
+                                            <option value="FIXED">FIXED</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small">Discount Value</label>
+                                        <input type="number" step="0.01" class="form-control form-control-sm" th:field="*{discountValue}">
+                                    </div>
+                                    <div class="col-md-3 d-flex gap-2">
+                                        <button type="submit" class="btn btn-sm btn-success">Save</button>
+                                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/quotes/{id}(id=${quote.id})}">Cancel</a>
+                                    </div>
+                                </div>
+                            </form>
+                        </td>
+
+                        <td th:if="${!(quote.status == 'DRAFT' and editingItemId != null and editingItemId == item.id)}"
+                            th:text="${item.quantity}">
+                            2
+                        </td>
+                        <td th:if="${!(quote.status == 'DRAFT' and editingItemId != null and editingItemId == item.id)}"
+                            th:text="${item.discountType + ' / ' + item.discountValue}">
+                            NONE / 0
+                        </td>
+                        <td th:if="${!(quote.status == 'DRAFT' and editingItemId != null and editingItemId == item.id)}"
+                            th:text="${item.lineTotalBeforeDiscount}">
+                            499.98
+                        </td>
+                        <td th:if="${!(quote.status == 'DRAFT' and editingItemId != null and editingItemId == item.id)}"
+                            th:text="${item.lineTotal}">
+                            499.98
+                        </td>
+
+                        <td th:if="${quote.status == 'DRAFT'}">
+                            <div class="d-flex gap-2" th:if="${editingItemId == null or editingItemId != item.id}">
+                                <form method="get" th:action="@{/quotes/{id}(id=${quote.id})}">
+                                    <input type="hidden" name="editItemId" th:value="${item.id}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Edit</button>
+                                </form>
+                                <form method="post"
+                                      th:action="@{/quotes/{quoteId}/items/{itemId}/delete(quoteId=${quote.id},itemId=${item.id})}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4">
+                <a class="btn btn-outline-dark"
+                   th:href="@{/audit-events(entityType='QUOTE', entityId=${quote.id})}">
+                    View Audit Trail
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

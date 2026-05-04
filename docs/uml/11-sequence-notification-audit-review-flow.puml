@@ -1,0 +1,36 @@
+@startuml
+title Sequence Diagram - Notification and Audit Review Flow
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+actor "Authenticated User" as User
+boundary "API Gateway\nWeb UI" as Gateway
+control "Notification Service" as Notification
+database "MongoDB\nNotification DB" as NotificationDb
+
+User -> Gateway : Open notifications page
+Gateway -> Notification : GET /api/notifications
+Notification -> NotificationDb : Query notifications
+NotificationDb --> Notification : Notification list
+Notification --> Gateway : NotificationViewDto list
+Gateway --> User : Display notifications
+
+opt Mark notification as read
+  User -> Gateway : Mark notification as read
+  Gateway -> Notification : POST /api/notifications/{id}/read
+  Notification -> NotificationDb : Update isRead = true
+  NotificationDb --> Notification : Updated document
+  Notification --> Gateway : Notification
+  Gateway --> User : Refresh notifications page
+end
+
+User -> Gateway : Open audit trail for entity
+Gateway -> Notification : GET /api/notifications/audit-events?entityType&entityId
+Notification -> NotificationDb : Query audit_events by entityType and entityId
+NotificationDb --> Notification : AuditEvent list
+Notification --> Gateway : AuditEventViewDto list
+Gateway --> User : Display audit trail
+
+@enduml

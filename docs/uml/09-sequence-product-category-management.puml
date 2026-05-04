@@ -1,0 +1,45 @@
+@startuml
+title Sequence Diagram - Product and Category Management
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+actor "Administrator" as Admin
+boundary "API Gateway\nWeb UI" as Gateway
+control "Catalog Service" as Catalog
+database "Catalog DB" as CatalogDb
+
+Admin -> Gateway : Open products page
+Gateway -> Catalog : GET /api/categories
+Catalog -> CatalogDb : Read categories
+CatalogDb --> Catalog : Category list
+Catalog --> Gateway : CategoryResponse list
+Gateway -> Catalog : GET /api/products
+Catalog -> CatalogDb : Read products
+CatalogDb --> Catalog : Product list
+Catalog --> Gateway : ProductResponse list
+Gateway --> Admin : Display products and categories
+
+Admin -> Gateway : Submit new category
+Gateway -> Catalog : POST /api/categories
+Catalog -> CatalogDb : Check category name uniqueness
+Catalog -> CatalogDb : Save Category
+CatalogDb --> Catalog : Saved Category
+Catalog --> Gateway : CategoryResponse
+Gateway --> Admin : Redirect to products page
+
+Admin -> Gateway : Submit new product
+Gateway -> Catalog : POST /api/products
+Catalog -> CatalogDb : Check SKU uniqueness
+Catalog -> CatalogDb : Load Category by categoryId
+Catalog -> CatalogDb : Save Product
+CatalogDb --> Catalog : Saved Product
+Catalog --> Gateway : ProductResponse
+Gateway -> Catalog : GET /api/products
+Catalog -> CatalogDb : Read updated products
+CatalogDb --> Catalog : Updated product list
+Catalog --> Gateway : ProductResponse list
+Gateway --> Admin : Display updated catalog
+
+@enduml

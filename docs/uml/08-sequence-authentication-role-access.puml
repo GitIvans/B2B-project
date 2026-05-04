@@ -1,0 +1,44 @@
+@startuml
+title Sequence Diagram - User Authentication and Role-Based Access
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+actor "User" as User
+boundary "API Gateway\nWeb UI" as Gateway
+control "Spring Security\nFilter Chain" as Security
+control "In-Memory\nUserDetailsService" as UserDetails
+control "Auth Service" as Auth
+database "Auth DB" as AuthDb
+
+User -> Gateway : Open protected page
+Gateway -> Security : Check authentication state
+Security --> Gateway : User is not authenticated
+Gateway --> User : Redirect to login page
+
+User -> Gateway : Submit username and password
+Gateway -> Security : Process login request
+Security -> UserDetails : Load user credentials and authorities
+UserDetails --> Security : UserDetails(username, passwordHash, roles)
+
+alt Credentials are valid
+  Security -> Security : Create authenticated session
+  Security --> Gateway : Authentication with role authorities
+  Gateway -> Auth : GET /api/users/by-username/{username}
+  Auth -> AuthDb : Find user and assigned roles
+  AuthDb --> Auth : User with roles
+  Auth --> Gateway : UserResponse
+  Gateway -> Gateway : Apply role-based menu and page permissions
+  Gateway --> User : Display dashboard with accessible sections
+else Credentials are invalid
+  Security --> Gateway : Authentication failure
+  Gateway --> User : Display login error
+end
+
+note right of Gateway
+  Role-based route protection is performed
+  in the API Gateway security configuration.
+end note
+
+@enduml

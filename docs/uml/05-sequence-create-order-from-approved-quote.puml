@@ -1,0 +1,37 @@
+@startuml
+title Sequence Diagram - Create Order from Approved Quote
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+actor "Administrator" as Admin
+boundary "API Gateway\nWeb UI" as Gateway
+control "Order Service" as Order
+control "Quote Service" as Quote
+control "Notification Service" as Notification
+database "Order DB" as OrderDb
+database "MongoDB\nNotification DB" as NotificationDb
+
+Admin -> Gateway : Create order from approved quote
+Gateway -> Order : POST /api/orders/from-quote/{quoteId}
+Order -> OrderDb : Check order existence by quoteId
+Order -> Quote : GET /api/quotes/{quoteId}
+Quote --> Order : QuoteResponse(APPROVED)
+
+alt Quote is approved and no order exists
+  Order -> Order : Copy quote header and item snapshots
+  Order -> OrderDb : Save Order(status=CREATED)
+  Order -> OrderDb : Save OrderStatusHistory
+  Order -> Notification : POST notification ORDER_CREATED
+  Notification -> NotificationDb : Save Notification
+  Order -> Notification : POST audit event ORDER_CREATED
+  Notification -> NotificationDb : Save AuditEvent
+  Order --> Gateway : OrderResponse(CREATED)
+  Gateway --> Admin : Redirect to order details
+else Quote is not approved or order already exists
+  Order --> Gateway : Business validation error
+  Gateway --> Admin : Display error message
+end
+
+@enduml

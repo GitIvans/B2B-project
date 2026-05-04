@@ -1,0 +1,53 @@
+@startuml
+title Component Diagram - B2B Order Automation System
+
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+actor "Browser User" as User
+
+node "Client Layer" {
+  component "Web UI\n(api-gateway)" as Gateway <<Spring Boot>>
+}
+
+node "Application Services" {
+  component "Auth Service" as Auth <<Spring Boot>>
+  component "Catalog Service" as Catalog <<Spring Boot>>
+  component "Quote Service" as Quote <<Spring Boot>>
+  component "Order Service" as Order <<Spring Boot>>
+  component "Notification Service" as Notification <<Spring Boot>>
+}
+
+database "PostgreSQL\nAuth DB" as AuthDb
+database "PostgreSQL\nCatalog DB" as CatalogDb
+database "PostgreSQL\nQuote DB" as QuoteDb
+database "PostgreSQL\nOrder DB" as OrderDb
+database "MongoDB\nNotification DB" as NotificationDb
+
+User --> Gateway : HTTP
+
+Gateway --> Auth : REST /api/users
+Gateway --> Catalog : REST /api/products\nREST /api/categories
+Gateway --> Quote : REST /api/quotes
+Gateway --> Order : REST /api/orders
+Gateway --> Notification : REST /api/notifications\nREST /api/notifications/audit-events
+
+Quote --> Catalog : REST /api/products/{id}
+Quote --> Notification : create notification\ncreate audit event
+Order --> Quote : REST /api/quotes/{id}
+Order --> Notification : create notification\ncreate audit event
+
+Auth --> AuthDb : JDBC/JPA
+Catalog --> CatalogDb : JDBC/JPA
+Quote --> QuoteDb : JDBC/JPA
+Order --> OrderDb : JDBC/JPA
+Notification --> NotificationDb : Spring Data MongoDB
+
+note right of Gateway
+  The API Gateway provides the browser UI
+  and enforces role-based access rules.
+end note
+
+@enduml

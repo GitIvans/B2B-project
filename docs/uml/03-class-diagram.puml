@@ -1,0 +1,205 @@
+@startuml
+title Class Diagram - Core Domain Model
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+package "auth-service" {
+  class User {
+    - id: Long
+    - username: String
+    - email: String
+    - passwordHash: String
+    - firstName: String
+    - lastName: String
+    - active: Boolean
+    - createdAt: LocalDateTime
+    - updatedAt: LocalDateTime
+  }
+
+  class Role {
+    - id: Long
+    - name: RoleName
+  }
+
+  enum RoleName {
+    ADMIN
+    SALES_MANAGER
+    APPROVER
+  }
+}
+
+package "catalog-service" {
+  class Category {
+    - id: Long
+    - name: String
+    - description: String
+    - active: Boolean
+    - createdAt: LocalDateTime
+    - updatedAt: LocalDateTime
+  }
+
+  class Product {
+    - id: Long
+    - sku: String
+    - name: String
+    - description: String
+    - unitPrice: BigDecimal
+    - currency: String
+    - active: Boolean
+    - createdAt: LocalDateTime
+    - updatedAt: LocalDateTime
+  }
+}
+
+package "quote-service" {
+  class Quote {
+    - id: Long
+    - quoteNumber: String
+    - customerCompanyName: String
+    - contactPerson: String
+    - contactEmail: String
+    - contactPhone: String
+    - address: String
+    - comment: String
+    - status: QuoteStatus
+    - subtotalAmount: BigDecimal
+    - discountType: DiscountType
+    - discountValue: BigDecimal
+    - totalAmount: BigDecimal
+    - validUntil: LocalDate
+    - createdBy: Long
+    - approverComment: String
+    - createdAt: LocalDateTime
+    - updatedAt: LocalDateTime
+  }
+
+  class QuoteItem {
+    - id: Long
+    - productId: Long
+    - productNameSnapshot: String
+    - productSkuSnapshot: String
+    - unitPriceSnapshot: BigDecimal
+    - quantity: Integer
+    - discountType: DiscountType
+    - discountValue: BigDecimal
+    - lineTotalBeforeDiscount: BigDecimal
+    - lineTotal: BigDecimal
+  }
+
+  class QuoteStatusHistory {
+    - id: Long
+    - quoteId: Long
+    - oldStatus: QuoteStatus
+    - newStatus: QuoteStatus
+    - changedBy: Long
+    - comment: String
+    - changedAt: LocalDateTime
+  }
+
+  enum QuoteStatus {
+    DRAFT
+    SUBMITTED
+    APPROVED
+    REJECTED
+    EXPIRED
+  }
+
+  enum DiscountType {
+    NONE
+    PERCENT
+    FIXED
+  }
+}
+
+package "order-service" {
+  class Order {
+    - id: Long
+    - orderNumber: String
+    - quoteId: Long
+    - customerCompanyName: String
+    - contactPerson: String
+    - contactEmail: String
+    - contactPhone: String
+    - address: String
+    - comment: String
+    - status: OrderStatus
+    - totalAmount: BigDecimal
+    - createdBy: Long
+    - createdAt: LocalDateTime
+    - updatedAt: LocalDateTime
+  }
+
+  class OrderItem {
+    - id: Long
+    - productId: Long
+    - productNameSnapshot: String
+    - productSkuSnapshot: String
+    - unitPriceSnapshot: BigDecimal
+    - quantity: Integer
+    - lineTotal: BigDecimal
+  }
+
+  class OrderStatusHistory {
+    - id: Long
+    - orderId: Long
+    - oldStatus: OrderStatus
+    - newStatus: OrderStatus
+    - changedBy: Long
+    - comment: String
+    - changedAt: LocalDateTime
+  }
+
+  enum OrderStatus {
+    CREATED
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+  }
+}
+
+package "notification-service" {
+  class Notification {
+    - id: String
+    - userId: Long
+    - type: String
+    - title: String
+    - message: String
+    - entityType: String
+    - entityId: Long
+    - isRead: Boolean
+    - createdAt: LocalDateTime
+  }
+
+  class AuditEvent {
+    - id: String
+    - entityType: String
+    - entityId: Long
+    - action: String
+    - performedBy: Long
+    - performedByUsername: String
+    - details: Map<String,Object>
+    - createdAt: LocalDateTime
+  }
+}
+
+User "0..*" -- "0..*" Role : assigned roles
+Role --> RoleName
+Category "1" <-- "0..*" Product : belongs to
+Quote "1" *-- "0..*" QuoteItem : contains
+QuoteStatusHistory ..> Quote : quoteId
+Quote --> QuoteStatus
+Quote --> DiscountType
+QuoteItem --> DiscountType
+Order "1" *-- "0..*" OrderItem : contains
+OrderStatusHistory ..> Order : orderId
+Order --> OrderStatus
+Order ..> Quote : quoteId
+QuoteItem ..> Product : productId snapshot
+OrderItem ..> Product : productId snapshot
+Notification ..> User : userId
+AuditEvent ..> User : performedBy
+
+@enduml

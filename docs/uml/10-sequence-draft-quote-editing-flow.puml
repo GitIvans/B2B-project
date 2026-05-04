@@ -1,0 +1,40 @@
+@startuml
+title Sequence Diagram - Draft Quote Editing Flow
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+actor "Sales Manager" as Sales
+boundary "API Gateway\nWeb UI" as Gateway
+control "Quote Service" as Quote
+control "Catalog Service" as Catalog
+control "Notification Service" as Notification
+database "Quote DB" as QuoteDb
+database "MongoDB\nNotification DB" as NotificationDb
+
+Sales -> Gateway : Open draft quote details
+Gateway -> Quote : GET /api/quotes/{quoteId}
+Quote -> QuoteDb : Load Quote with items
+QuoteDb --> Quote : Quote(DRAFT)
+Quote --> Gateway : QuoteResponse
+Gateway -> Catalog : GET /api/products
+Catalog --> Gateway : Product list
+Gateway --> Sales : Display draft quote and product selector
+
+Sales -> Gateway : Add product to quote
+Gateway -> Quote : POST /api/quotes/{quoteId}/items
+Quote -> QuoteDb : Load Quote
+QuoteDb --> Quote : Quote(DRAFT)
+Quote -> Catalog : GET /api/products/{productId}
+Catalog --> Quote : Product data
+Quote -> Quote : Create QuoteItem snapshot
+Quote -> Quote : Recalculate line total
+Quote -> Quote : Recalculate quote totals
+Quote -> QuoteDb : Save QuoteItem and Quote
+Quote -> Notification : POST audit event QUOTE_ITEM_ADDED
+Notification -> NotificationDb : Save AuditEvent
+Quote --> Gateway : QuoteResponse(updated totals)
+Gateway --> Sales : Display updated draft quote
+
+@enduml

@@ -1,0 +1,73 @@
+@startuml
+title Use Case Diagram - Role-Based CPQ Functionality
+
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+actor "Sales Manager" as Sales
+actor "Director / Approver" as Approver
+actor "Administrator" as Admin
+
+Admin --|> Approver
+Approver --|> Sales
+
+rectangle "B2B Order Automation System" {
+  usecase "Authenticate" as UC_Login
+  usecase "View Product Catalog" as UC_ViewProducts
+  usecase "Create Category" as UC_CreateCategory
+  usecase "Create Product" as UC_CreateProduct
+  usecase "Create Quote" as UC_CreateQuote
+  usecase "Edit Draft Quote" as UC_EditQuote
+  usecase "Add Products to Quote" as UC_AddItems
+  usecase "Apply Quote Discounts" as UC_Discount
+  usecase "Submit Quote for Approval" as UC_Submit
+  usecase "Review Submitted Quote" as UC_Review
+  usecase "Approve Quote" as UC_Approve
+  usecase "Reject Quote" as UC_Reject
+  usecase "Create Order from Approved Quote" as UC_CreateOrder
+  usecase "View Orders" as UC_ViewOrders
+  usecase "Change Order Status" as UC_OrderStatus
+  usecase "View Notifications" as UC_Notifications
+  usecase "View Audit Trail" as UC_Audit
+  usecase "View Users" as UC_Users
+}
+
+Sales --> UC_Login
+Sales --> UC_ViewProducts
+Sales --> UC_CreateQuote
+Sales --> UC_EditQuote
+Sales --> UC_AddItems
+Sales --> UC_Discount
+Sales --> UC_Submit
+Sales --> UC_Notifications
+Sales --> UC_Audit
+
+Approver --> UC_Review
+Approver --> UC_Approve
+Approver --> UC_Reject
+
+Admin --> UC_CreateCategory
+Admin --> UC_CreateProduct
+Admin --> UC_CreateOrder
+Admin --> UC_ViewOrders
+Admin --> UC_OrderStatus
+Admin --> UC_Users
+
+UC_CreateQuote .> UC_ViewProducts : <<include>>
+UC_EditQuote .> UC_AddItems : <<include>>
+UC_Submit .> UC_Audit : <<include>>
+UC_Approve .> UC_Audit : <<include>>
+UC_Reject .> UC_Audit : <<include>>
+UC_CreateOrder .> UC_Audit : <<include>>
+UC_Approve .> UC_Notifications : <<include>>
+UC_Reject .> UC_Notifications : <<include>>
+UC_CreateOrder .> UC_Notifications : <<include>>
+
+note bottom of Admin
+  Administrator has all permissions through
+  actor generalization.
+end note
+
+@enduml

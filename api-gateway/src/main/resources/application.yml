@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+quote-service:
+  base-url: http://localhost:8083
+
+catalog-service:
+  base-url: http://localhost:8082
+
+order-service:
+  base-url: http://localhost:8084
+
+auth-service:
+  base-url: http://localhost:8081
+
+notification-service:
+  base-url: http://localhost:8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

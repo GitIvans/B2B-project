@@ -1,0 +1,53 @@
+@startuml
+title Sequence Diagram - Quote Approval Flow
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+autonumber
+
+actor "Sales Manager" as Sales
+actor "Director / Approver" as Director
+boundary "API Gateway\nWeb UI" as Gateway
+control "Quote Service" as Quote
+control "Catalog Service" as Catalog
+control "Notification Service" as Notification
+database "Quote DB" as QuoteDb
+database "MongoDB\nNotification DB" as NotificationDb
+
+Sales -> Gateway : Create quote with selected products
+Gateway -> Quote : POST /api/quotes
+Quote -> Catalog : GET /api/products/{productId}
+Catalog --> Quote : Product data
+Quote -> Quote : calculate line totals and quote total
+Quote -> QuoteDb : Save Quote(status=DRAFT)
+Quote -> Notification : POST audit event QUOTE_CREATED
+Notification -> NotificationDb : Save AuditEvent
+Quote --> Gateway : QuoteResponse(DRAFT)
+Gateway --> Sales : Display draft quote
+
+Sales -> Gateway : Submit quote
+Gateway -> Quote : POST /api/quotes/{id}/submit
+Quote -> QuoteDb : Update status to SUBMITTED
+Quote -> Notification : POST notification QUOTE_SUBMITTED
+Notification -> NotificationDb : Save Notification
+Quote -> Notification : POST audit event QUOTE_SUBMITTED
+Notification -> NotificationDb : Save AuditEvent
+Quote --> Gateway : QuoteResponse(SUBMITTED)
+Gateway --> Sales : Display submitted quote
+
+Director -> Gateway : Open submitted quote
+Gateway -> Quote : GET /api/quotes/{id}
+Quote --> Gateway : QuoteResponse(SUBMITTED)
+Gateway --> Director : Display approval actions
+
+Director -> Gateway : Approve quote
+Gateway -> Quote : POST /api/quotes/{id}/approve
+Quote -> QuoteDb : Update status to APPROVED
+Quote -> Notification : POST notification QUOTE_APPROVED
+Notification -> NotificationDb : Save Notification
+Quote -> Notification : POST audit event QUOTE_APPROVED
+Notification -> NotificationDb : Save AuditEvent
+Quote --> Gateway : QuoteResponse(APPROVED)
+Gateway --> Director : Display approved quote
+
+@enduml

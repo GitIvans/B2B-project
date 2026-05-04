@@ -1,0 +1,58 @@
+@startuml
+title Activity Diagram - CPQ Workflow
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+start
+
+partition "Administrator" {
+  :Maintain product catalog;
+}
+
+partition "Sales Manager" {
+  :Create draft quote;
+  :Select products from catalog;
+  :Add quote items;
+  :Apply item or quote discounts;
+  :Submit quote for approval;
+}
+
+partition "System" {
+  :Set quote status to SUBMITTED;
+  :Create notification and audit event;
+}
+
+partition "Director / Approver" {
+  :Review submitted quote;
+  if (Quote accepted?) then (yes)
+    :Approve quote;
+  else (no)
+    :Reject quote;
+  endif
+}
+
+partition "System" {
+  if (Approved?) then (yes)
+    :Set quote status to APPROVED;
+    :Create approval notification and audit event;
+  else (no)
+    :Set quote status to REJECTED;
+    :Create rejection notification and audit event;
+    stop
+  endif
+}
+
+partition "Administrator" {
+  :Create order from approved quote;
+}
+
+partition "System" {
+  :Copy quote data and item snapshots;
+  :Set order status to CREATED;
+  :Create order notification and audit event;
+}
+
+stop
+
+@enduml
