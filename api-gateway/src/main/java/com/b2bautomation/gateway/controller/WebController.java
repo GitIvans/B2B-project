@@ -18,6 +18,8 @@ import org.springframework.web.client.RestClientException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -40,6 +42,42 @@ public class WebController {
         this.notificationServiceClient = notificationServiceClient;
         this.catalogServiceClient = catalogServiceClient;
         this.authServiceClient = authServiceClient;
+    }
+
+    @GetMapping("/login")
+    public String loginPage() {
+        return "login";
+    }
+
+    @GetMapping("/register")
+    public String registerPage(Model model) {
+        model.addAttribute("registerUserForm", new RegisterUserForm());
+        return "register";
+    }
+
+    @PostMapping("/register")
+    public String registerUser(@Valid @ModelAttribute("registerUserForm") RegisterUserForm form,
+                               BindingResult bindingResult,
+                               Model model) {
+        if (!Objects.equals(form.getPassword(), form.getConfirmPassword())) {
+            bindingResult.rejectValue("confirmPassword", "password.mismatch", "Passwords do not match");
+        }
+
+        if ("ADMIN".equalsIgnoreCase(form.getRole())) {
+            bindingResult.rejectValue("role", "role.forbidden", "Admin role cannot be selected during registration");
+        }
+
+        if (bindingResult.hasErrors()) {
+            return "register";
+        }
+
+        try {
+            authServiceClient.createUser(buildCreateUserRequest(form));
+            return "redirect:/login?registered";
+        } catch (Exception ex) {
+            model.addAttribute("registrationError", "Registration failed. Username or email may already exist.");
+            return "register";
+        }
     }
 
     @GetMapping("/")
@@ -66,6 +104,18 @@ public class WebController {
         model.addAttribute("dashboardMode", admin ? "ADMIN" : approver ? "APPROVER" : "SALES");
 
         return "index";
+    }
+
+    private CreateUserRequest buildCreateUserRequest(RegisterUserForm form) {
+        CreateUserRequest request = new CreateUserRequest();
+        request.setUsername(form.getUsername());
+        request.setEmail(form.getEmail());
+        request.setPassword(form.getPassword());
+        request.setFirstName(form.getFirstName());
+        request.setLastName(form.getLastName());
+        request.setActive(true);
+        request.setRoles(Set.of(form.getRole()));
+        return request;
     }
 
     @GetMapping("/quotes")

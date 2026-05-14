@@ -1,5 +1,6 @@
 package com.b2bautomation.auth.service;
 
+import com.b2bautomation.auth.dto.AuthUserResponse;
 import com.b2bautomation.auth.dto.CreateUserRequest;
 import com.b2bautomation.auth.dto.UserResponse;
 import com.b2bautomation.auth.entity.Role;
@@ -17,6 +18,11 @@ import java.util.stream.Collectors;
 @Service
 public class UserService {
 
+    private static final Set<RoleName> REGISTRATION_ALLOWED_ROLES = Set.of(
+            RoleName.SALES_MANAGER,
+            RoleName.APPROVER
+    );
+
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
@@ -31,19 +37,23 @@ public class UserService {
 
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
-        if (userRepository.existsByUsername(request.getUsername())) {
+        String username = request.getUsername().trim();
+        String email = request.getEmail().trim().toLowerCase();
+
+        if (userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("Username already exists");
         }
 
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already exists");
         }
 
         User user = new User();
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
+        user.setUsername(username);
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setFirstName(request.getFirstName().trim());
+        user.setLastName(request.getLastName().trim());
         user.setActive(request.getActive() != null ? request.getActive() : true);
 
         Set<Role> roles = resolveRoles(request.getRoles());
@@ -69,6 +79,13 @@ public class UserService {
         return mapToResponse(user);
     }
 
+    @Transactional(readOnly = true)
+    public AuthUserResponse getAuthUserByUsername(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with username: " + username));
+        return mapToAuthResponse(user);
+    }
+
     private Set<Role> resolveRoles(Set<String> requestedRoles) {
         Set<String> roleNames = (requestedRoles == null || requestedRoles.isEmpty())
                 ? Set.of(RoleName.SALES_MANAGER.name())
@@ -77,9 +94,24 @@ public class UserService {
         return roleNames.stream()
                 .map(String::trim)
                 .map(String::toUpperCase)
-                .map(RoleName::valueOf)
+                .map(this::parseRoleName)
                 .map(this::findRoleByName)
                 .collect(Collectors.toSet());
+    }
+
+    private RoleName parseRoleName(String value) {
+        RoleName roleName;
+        try {
+            roleName = RoleName.valueOf(value);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid role: " + value);
+        }
+
+        if (!REGISTRATION_ALLOWED_ROLES.contains(roleName)) {
+            throw new IllegalArgumentException("Role is not allowed for registration: " + roleName);
+        }
+
+        return roleName;
     }
 
     private Role findRoleByName(RoleName roleName) {
@@ -103,6 +135,21 @@ public class UserService {
                 roles,
                 user.getCreatedAt(),
                 user.getUpdatedAt()
+        );
+    }
+
+    private AuthUserResponse mapToAuthResponse(User user) {
+        Set<String> roles = user.getRoles()
+                .stream()
+                .map(role -> role.getName().name())
+                .collect(Collectors.toSet());
+
+        return new AuthUserResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getPasswordHash(),
+                user.getActive(),
+                roles
         );
     }
 }

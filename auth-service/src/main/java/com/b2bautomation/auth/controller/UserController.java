@@ -1,5 +1,6 @@
 package com.b2bautomation.auth.controller;
 
+import com.b2bautomation.auth.dto.AuthUserResponse;
 import com.b2bautomation.auth.dto.CreateUserRequest;
 import com.b2bautomation.auth.dto.UserResponse;
 import com.b2bautomation.auth.service.UserService;
@@ -33,5 +34,10 @@ public class UserController {
     @GetMapping("/by-username/{username}")
     public UserResponse getUserByUsername(@PathVariable("username") String username) {
         return userService.getUserByUsername(username);
+    }
+
+    @GetMapping("/authentication/{username}")
+    public AuthUserResponse getAuthUserByUsername(@PathVariable("username") String username) {
+        return userService.getAuthUserByUsername(username);
     }
 }
